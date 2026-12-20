@@ -12,7 +12,7 @@ The sources live in sibling forks:
 |---|---|
 | `BUILD-INFO.md` | component versions, build commands, local patches, known issues |
 | `SESSION-NOTES.md` | detailed build log and archive checksums |
-| `env.sh` | build environment: fpcup FPC/Lazarus, local CMake/Rust, sysroot |
+| `env.sh` | build environment: fpcup FPC/Lazarus, system CMake/Rust and libraries |
 | `env-dbg.sh` | debug build environment using `/opt/fpcup/gtk3_trunk-trunk_dbg` |
 | `build.sh` | build DC GTK3 and plugins from the sibling forks |
 | `install-system-deps.sh` | install system-wide build dependencies (ALT Linux only) |
@@ -20,7 +20,7 @@ The sources live in sibling forks:
 | `package-portable.sh` | create the portable directory `dist/doublecmd` and write the tar.xz to `OUT_DIR` (default: parent directory) |
 | `package-plugins.sh` | pack `plugins/release` into a separate tar.xz in `OUT_DIR` (default: parent directory) |
 | `patches/` | active patches required for building and running on FPC trunk |
-| `build/` | local sysroot, CMake, Rust, `syslibs`, `debug-run/cfg` (not in git) |
+| `build/` | `debug-run/cfg` isolated debug run configuration (not in git); local toolchains removed |
 | `dist/` | ready-made directories, archives and build logs |
 
 ## Quick start
@@ -56,6 +56,8 @@ the `plugins/plugins-<date>-<arch>.tar.gz` archive created by
 Stored in the parent directory `../`:
 
 - `doublecmd-1.3.0-gtk3.x86_64.tar.xz` — portable DC + all plugins;
-- `doublecmd-plugins-master-005071c-x86_64-linux.tar.xz` — plugins only.
+- `doublecmd-plugins-master-005071c-x86_64-linux.tar.xz` — plugins only;
+- `plugins-26.12.20-x86_64-linux.tar.gz` — archive created by
+  `plugins/build.sh` and moved to `../`.
 
 Checksums are in `SESSION-NOTES.md`.

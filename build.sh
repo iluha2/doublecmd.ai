@@ -60,8 +60,12 @@ fi
 
 # plugins/build.sh writes its archive next to the plugins repository; keep
 # build outputs in the parent directory alongside the other archives.
+# Refresh the archive contents first, because plugins/build.sh creates it
+# before the missing logviewer.wlx is copied above.
 for archive in "$PLUGINS_SRC"/plugins-*.tar.gz; do
   [ -f "$archive" ] || continue
+  rm -f "$archive"
+  (cd "$PLUGINS_SRC/release" && tar -czpf "$archive" *)
   mv -f "$archive" "$BASE/"
   echo "Moved $(basename "$archive") to $BASE"
 done
@@ -69,5 +73,5 @@ done
 echo "Done:"
 ls -lh "$DC_SRC/doublecmd"
 find "$PLUGINS_SRC/release" -type f \
-  \( -name '*.wcx' -o -name '*.wdx' -o -name '*.wfx' -o -name '*.wlx' \) \
+  \( -name '*.wcx' -o -name '*.wdx' -o -name '*.wfx' -o -name '*.wlx' -o -name '*.wlx64' \) \
   -printf '  %p\n' | sort

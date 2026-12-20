@@ -4,7 +4,7 @@ Build materials for Double Commander with GTK3 and plugins.
 
 - Built on 2026-12-20 on ALT Workstation K 11.5 (x86_64).
 - Sources are forks in sibling directories:
-  - `../doublecmd` — `master` `89493a6d1` (2026-12-20), based on upstream `c9e07284c`, Revision 13865;
+  - `../doublecmd` — `master` `f21102352` (2026-12-20), based on upstream `c9e07284c`, Revision 13865;
   - `../plugins` — `master` `005071c` (2026-12-20), based on upstream `605a29bf` (2026-09-06).
 - Toolchain: fpcup builds
   `/opt/fpcup/gtk3_trunk-trunk` (release) and
@@ -14,7 +14,7 @@ Build materials for Double Commander with GTK3 and plugins.
 
 | Component | Version / revision | Directory |
 |---|---|---|
-| Double Commander | 1.3.0 alpha, trunk `89493a6d1` (based on `c9e07284c`, + IPC and refcount fixes) | `../doublecmd` |
+| Double Commander | 1.3.0 alpha, trunk `f21102352` (based on `c9e07284c`, + IPC and refcount fixes) | `../doublecmd` |
 | Double Commander plugins | master `005071c` (based on `605a29bf`, 2026-09-06, + diskdir fix) | `../plugins` |
 | Lazarus | 5.99.0.0 (trunk, fpcup) | `/opt/fpcup/gtk3_trunk-trunk/lazarus` |
 | Free Pascal | 3.3.1-51479bbf (2026-12-20, trunk, fpcup) | `/opt/fpcup/gtk3_trunk-trunk/fpc` |
@@ -28,10 +28,10 @@ the top-level `build.sh`.
 
 ## How it was built
 
-The build environment is `env.sh`. It adds the wrapper scripts
-`build/bin/fpc` and `build/bin/lazbuild` (which pass
-`-Fl<sysroot>/usr/lib64`), local `cmake` and Rust to `PATH`, and points
-`pkg-config` at the local sysroot.
+The build environment is `env.sh`. It prepends the fpcup
+FPC/Lazarus binaries to `PATH`; CMake, ninja, Rust, pkg-config and all
+development libraries are the system packages installed by
+`install-system-deps.sh`.
 
 ```sh
 . env.sh
@@ -70,32 +70,14 @@ The install script installs the base toolchain, CMake, ninja, Rust
 The check script verifies the commands, `pkg-config` modules, Qt6/KF6/ECM
 CMake configs and unversioned `libdbus-1.so`/`libsqlite3.so` libraries.
 
-The local copies under `build/` (sysroot, CMake, Rust, RPM cache,
-`syslibs`) are still used by `env.sh` and `env-dbg.sh` until the build
-with system dependencies is verified; they can be removed afterwards.
-
-### Local sysroot for development packages
-
-Qt6/KF6/GStreamer/libmpv/libxml2 development packages are downloaded
-without root:
-
-```sh
-apt-get -o Dir::Cache=$PWD/aptcache \
-        -o Dir::Cache::archives=$PWD/aptcache/archives \
-        -d install -y gstreamer1.0-devel gst-plugins1.0-devel libxml2-devel \
-        qt6-base-devel qt6-declarative-devel libmpv-devel extra-cmake-modules \
-        kf6-ktexteditor-devel kf6-kconfig-devel kf6-kparts-devel kf6-kio-devel \
-        libabseil-cpp-devel
-```
-
-RPMs are extracted into `build/sysroot`, after which:
-
-- `/usr/...` paths in `.pc` and `CMake` files are rewritten to
-  `<sysroot>/usr/...`;
-- missing runtime libraries (already present on the system) are supplied
-  as symbolic links from `/usr/lib64`;
-- `PKG_CONFIG_SYSROOT_DIR` is not used so that system `.pc` files
-  (GTK2, GLib) keep pointing to system headers.
+Verified on 2026-12-20: `check-system-deps.sh` reports every dependency
+present, and DC (release and debug) and all plugins build from a clean
+environment without any local sysroot, CMake, Rust or `syslibs` directory
+(CMake 3.31.7, ninja 1.12.2, rustc/cargo 1.97.0, GCC 13.2.1). The earlier
+temporary local copies under `build/` (sysroot, CMake, Rust, RPM cache,
+`syslibs`) were removed after this verification; `env.sh` and `env-dbg.sh`
+contain no references to them. `build/debug-run/cfg` is kept as the
+isolated configuration for the debug run mode.
 
 ### Debug build and IDE
 
@@ -116,12 +98,12 @@ compiler in the environment is the standard
 active default debugger is `Standard FpDebug`. Everything related to
 building and debugging DC is configured at the project level:
 
-- `../doublecmd/src/doublecmd.lpi`: `<Libraries Value="../../doublecmd.ai/build/syslibs"/>`
-  was added to every `SearchPaths` block (the `build/syslibs` directory
-  contains symlinks to `libdbus-1.so` and `libsqlite3.so`), so `-Fl` is
-  not needed in the IDE settings or wrappers. After installing
-  `libdbus-devel` and `libsqlite3-devel` system-wide, this entry and the
-  wrappers are no longer needed and can be removed.
+- `../doublecmd/src/doublecmd.lpi`: the temporary
+  `<Libraries Value="../../doublecmd.ai/build/syslibs"/>` entries were
+  removed once `libdbus-devel` and `libsqlite3-devel` were installed
+  system-wide; the linker finds `libdbus-1.so` and `libsqlite3.so` in
+  `/usr/lib64` without any `-Fl` option in the project or IDE settings
+  (commit `f21102352`).
 - `Debug` and `Debug + HeapTrc` modes use `DebugInfoType=dsDwarf3`: the
   FPC 3.3.1 debug build with `-gw2` (`dsDwarf2Set`) fails to link with
   `undefined reference to DBG2_$SYSTEM_$$_IUNKNOWN`. Lazarus passes `-gw3`
@@ -145,11 +127,11 @@ env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin \
   --build-mode=Debug doublecmd.lpi
 ```
 
-Verified on 2026-12-20: log `dist/build-debug-project-only.log`, compiler
-is the standard `fpc.sh`, final link options include `-gw3` and
-`-Fl.../build/syslibs`; `../doublecmd/doublecmd` is built with DWARF
-(`with debug_info`). The wrappers `build/bin-dbg/{fpc,lazbuild}` were
-removed, and `env-dbg.sh` no longer adds `build/bin-dbg` to `PATH`.
+Verified on 2026-12-20: log `dist/system-debug-build.log`, compiler is
+the standard `fpc.sh`, final link options include `-gw3` and no local
+`-Fl` path; `../doublecmd/doublecmd` is built with DWARF
+(`with debug_info`). `env-dbg.sh` only prepends the fpcup debug
+FPC/Lazarus binaries to `PATH`.
 
 ### Plugins
 
@@ -159,17 +141,17 @@ cd ../plugins
 ./build.sh
 ```
 
-`plugins/build.sh` builds everything except `logviewer.wlx`: upstream
-installs `logviewer_wlx.wlx`, while CMake produces `logviewer.wlx`. After
-the build, copy the file manually:
+Upstream `plugins/build.sh` installs `logviewer_wlx.wlx`, while CMake
+produces `logviewer.wlx`. The top-level `doublecmd.ai/build.sh` copies
+`wlx/logview/build/logviewer.wlx` into `release/wlx/logview/` and
+refreshes the `plugins-<date>-<arch>.tar.gz` archive before moving it to
+the parent directory, so the archive contains all 16 plugins.
 
-```sh
-install -m644 wlx/logview/build/logviewer.wlx release/wlx/logview/
-```
-
-`fileinfo` is built without `upx` (the utility is not installed) —
-`build.sh` exits with code 127 during compression, but the binary has
-already been created.
+`fileinfo` uses the system `upx` (3.96). UPX refuses to pack the binary
+(`bad DT_GNU_HASH`) and prints an error, but `fileinfo.wlx64` has already
+been built and the plugin build continues (`doublecmd.ai/build.sh` runs
+`plugins/build.sh` with `|| true`). All plugin binaries link only against
+system libraries and have no RPATH/RUNPATH pointing into `build/`.
 
 ## Local patches
 

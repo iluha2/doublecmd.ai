@@ -242,3 +242,58 @@ a39974edefc1c5b7b299bf5437d7f1e76f40804aedb727115a8d399c2f0d244c  doublecmd-1.3.
    `patches/dc_filesource_refcount/PATCH.diff`,
    `patches/dc_plugins_diskdir_fpc331/PATCH.diff`).
 3. Run `./package-portable.sh` and `./package-plugins.sh`.
+
+## Migration to system dependencies (2026-12-20)
+
+The user installed the ALT Linux packages from `install-system-deps.sh`.
+Verification with `check-system-deps.sh`: all commands, `pkg-config`
+modules, Qt6/KF6/ECM CMake config files and unversioned
+`/usr/lib64/libdbus-1.so`, `/usr/lib64/libsqlite3.so` are present.
+
+Installed toolchain versions: CMake 3.31.7, ninja 1.12.2, rustc/cargo
+1.97.0, UPX 3.96, GCC 13.2.1; `pkg-config` reports `dbus-1` 1.16.0,
+`sqlite3` 3.53.3, `gtk+-2.0` 2.24.33, `gstreamer-1.0` /
+`gstreamer-video-1.0` 1.26.10, `libxml-2.0` 2.12.10, `mpv` 2.5.0,
+`absl_strings` 20250127.
+
+Changes and verification:
+
+- `../doublecmd/src/doublecmd.lpi`: removed all
+  `<Libraries Value="../../doublecmd.ai/build/syslibs"/>` entries; system
+  `libdbus-devel` and `libsqlite3-devel` provide the linker names.
+  Committed and pushed as `f21102352` (`master`).
+- `env.sh` and `env-dbg.sh` now only prepend the fpcup FPC/Lazarus
+  binaries to `PATH`; all local sysroot/CMake/Rust/PKG_CONFIG/wrapper
+  settings were removed.
+- Debug DC build from a clean environment (without any local toolchain
+  directory) succeeds: log `dist/system-debug-build.log`, `-gw3`, no
+  local `-Fl` path, ELF with `with debug_info` (84 MB).
+- Full release build via `./build.sh` from a clean environment succeeds:
+  logs `dist/build-components.log`, `dist/build-doublecmd.log`,
+  `dist/build-plugins.log`; no references to `build/sysroot`,
+  `build/cmake`, `build/rust`, `build/syslibs` or `build/bin`. All 14
+  binary plugins (including `logviewer.wlx`, `rich_editor_qt.wlx`,
+  `mpv_wayland.wlx`, `gstreamer`/`fileinfo.wlx64`) and both Lua plugins
+  are in `plugins/release`; `ldd` reports no missing libraries and no
+  RPATH/RUNPATH into `build/`.
+- `doublecmd.ai/build.sh` now refreshes the upstream
+  `plugins-<date>-<arch>.tar.gz` archive after copying `logviewer.wlx`,
+  so the archive is complete, and lists `.wlx64` in the final output.
+- `upx` 3.96 still prints `bad DT_GNU_HASH` for `fileinfo.wlx64`; the
+  uncompressed plugin binary is built and packaged normally.
+- Removed the local toolchain/dependency cache: `build/sysroot`,
+  `build/cmake`, `build/rust`, `build/rpms`, `build/bin`, `build/syslibs`
+  (about 2.1 GB) and temporary `build/testconfig*`. Only
+  `build/debug-run/cfg` (336 KB) remains for the debug run mode.
+- `../plugins` source tree is unchanged (`005071c`); the generated
+  `wfx/rclone/src/rclone.res` change from lazbuild was restored.
+
+Release archives were rebuilt on 2026-12-20 with system dependencies
+(stored in the parent directory `../`; they supersede the earlier
+checksums):
+
+```text
+dad93f9c53a8d95108106c815bf7bda9c766e2c11f6b73a1cb44b3b196561436  doublecmd-1.3.0-gtk3.x86_64.tar.xz
+bb9040c52432bedef1cb94c9b6ca2471ac5f0e6061f602e6560f39ecf5237757  doublecmd-plugins-master-005071c-x86_64-linux.tar.xz
+1e855c742f1615220451ee74442bd938f97431e85e94201969298a484095ad34  plugins-26.12.20-x86_64-linux.tar.gz
+```
