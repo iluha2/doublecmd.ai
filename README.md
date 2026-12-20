@@ -1,0 +1,53 @@
+# Double Commander GTK3 — build materials
+
+Working directory for building Double Commander (trunk) with GTK3 and plugins.
+The sources live in sibling forks:
+
+- `../doublecmd` — Double Commander;
+- `../plugins` — the `doublecmd/plugins` repository.
+
+## Contents
+
+| File / directory | Purpose |
+|---|---|
+| `BUILD-INFO.md` | component versions, build commands, local patches, known issues |
+| `SESSION-NOTES.md` | detailed build log and archive checksums |
+| `env.sh` | build environment: fpcup FPC/Lazarus, local CMake/Rust, sysroot |
+| `env-dbg.sh` | debug build environment using `/opt/fpcup/gtk3_trunk-trunk_dbg` |
+| `build.sh` | build DC GTK3 and plugins from the sibling forks |
+| `package-portable.sh` | create the portable directory `dist/doublecmd` and write the tar.xz to `OUT_DIR` (default: parent directory) |
+| `package-plugins.sh` | pack `plugins/release` into a separate tar.xz in `OUT_DIR` (default: parent directory) |
+| `patches/` | active patches required for building and running on FPC trunk |
+| `build/` | local sysroot, CMake, Rust, `syslibs`, `debug-run/cfg` (not in git) |
+| `dist/` | ready-made directories, archives and build logs |
+
+## Quick start
+
+1. Prepare the environment (FPC/Lazarus, sysroot) as described in `BUILD-INFO.md`.
+2. Build DC and plugins:
+
+   ```sh
+   ./build.sh
+   ```
+
+3. Build the portable package and the plugins archive:
+
+   ```sh
+   ./package-portable.sh
+   ./package-plugins.sh
+   ```
+
+The packaging scripts do not build FPC, Lazarus, DC or the plugins — they
+only package existing build results. Source paths can be overridden with
+the `DC_SRC` and `PLUGINS_SRC` variables; the output directory for the
+archives is set with `OUT_DIR` (default: the parent directory,
+`/home/iluha/_work/lazarus/_forks/DoubleCmd/`).
+
+## Ready artifacts (2026-12-20)
+
+Stored in the parent directory `../`:
+
+- `doublecmd-1.3.0-gtk3.x86_64.tar.xz` — portable DC + all plugins;
+- `doublecmd-plugins-master-005071c-x86_64-linux.tar.xz` — plugins only.
+
+Checksums are in `SESSION-NOTES.md`.
