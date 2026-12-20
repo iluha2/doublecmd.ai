@@ -41,7 +41,9 @@ The packaging scripts do not build FPC, Lazarus, DC or the plugins — they
 only package existing build results. Source paths can be overridden with
 the `DC_SRC` and `PLUGINS_SRC` variables; the output directory for the
 archives is set with `OUT_DIR` (default: the parent directory,
-`/home/iluha/_work/lazarus/_forks/DoubleCmd/`).
+`/home/iluha/_work/lazarus/_forks/DoubleCmd/`). `./build.sh` also moves
+the `plugins/plugins-<date>-<arch>.tar.gz` archive created by
+`plugins/build.sh` from the plugins directory into the parent directory.
 
 ## Ready artifacts (2026-12-20)
 

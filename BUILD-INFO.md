@@ -22,7 +22,9 @@ Build materials for Double Commander with GTK3 and plugins.
 
 The archives are produced by `package-portable.sh` and
 `package-plugins.sh`; by default they are written to the parent directory
-`../` (override with `OUT_DIR`).
+`../` (override with `OUT_DIR`). The archive created by `plugins/build.sh`
+(`plugins-<date>-<arch>.tar.gz`) is moved to the same parent directory by
+the top-level `build.sh`.
 
 ## How it was built
 

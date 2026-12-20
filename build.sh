@@ -58,6 +58,14 @@ if [ -f "$PLUGINS_SRC/wlx/logview/build/logviewer.wlx" ]; then
     "$PLUGINS_SRC/release/wlx/logview/logviewer.wlx"
 fi
 
+# plugins/build.sh writes its archive next to the plugins repository; keep
+# build outputs in the parent directory alongside the other archives.
+for archive in "$PLUGINS_SRC"/plugins-*.tar.gz; do
+  [ -f "$archive" ] || continue
+  mv -f "$archive" "$BASE/"
+  echo "Moved $(basename "$archive") to $BASE"
+done
+
 echo "Done:"
 ls -lh "$DC_SRC/doublecmd"
 find "$PLUGINS_SRC/release" -type f \
