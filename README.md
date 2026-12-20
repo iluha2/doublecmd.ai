@@ -15,6 +15,8 @@ The sources live in sibling forks:
 | `env.sh` | build environment: fpcup FPC/Lazarus, local CMake/Rust, sysroot |
 | `env-dbg.sh` | debug build environment using `/opt/fpcup/gtk3_trunk-trunk_dbg` |
 | `build.sh` | build DC GTK3 and plugins from the sibling forks |
+| `install-system-deps.sh` | install system-wide build dependencies (ALT Linux only) |
+| `check-system-deps.sh` | verify installed system-wide build dependencies (ALT Linux only) |
 | `package-portable.sh` | create the portable directory `dist/doublecmd` and write the tar.xz to `OUT_DIR` (default: parent directory) |
 | `package-plugins.sh` | pack `plugins/release` into a separate tar.xz in `OUT_DIR` (default: parent directory) |
 | `patches/` | active patches required for building and running on FPC trunk |
@@ -23,7 +25,11 @@ The sources live in sibling forks:
 
 ## Quick start
 
-1. Prepare the environment (FPC/Lazarus, sysroot) as described in `BUILD-INFO.md`.
+1. Prepare the environment (FPC/Lazarus, system or local dependencies) as
+   described in `BUILD-INFO.md`. On ALT Linux, system-wide dependencies can
+   be installed with `sudo ./install-system-deps.sh` and checked with
+   `./check-system-deps.sh`; these scripts use ALT package names and
+   `apt-get` and are intended for ALT Linux only.
 2. Build DC and plugins:
 
    ```sh

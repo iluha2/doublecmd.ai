@@ -45,6 +45,35 @@ widgetset, release mode. The `units/x86_64-linux-gtk3` directory is removed
 before a clean build: old `.ppu` files can cause
 `Fatal: Internal error 200611031` after changing the FPC/Lazarus version.
 
+### System dependencies (ALT Linux only)
+
+`install-system-deps.sh` and `check-system-deps.sh` install and verify the
+system-wide build dependencies. **They are written for ALT Linux only**:
+the package names and `apt-get` usage follow ALT conventions (target
+tested: ALT Workstation K 11.5 / p11, x86_64). On other distributions use
+the equivalent packages of that distribution; the install script refuses
+to run on non-ALT systems.
+
+```sh
+sudo ./install-system-deps.sh
+./check-system-deps.sh
+```
+
+The install script installs the base toolchain, CMake, ninja, Rust
+(`rust`, which pulls `rustc` and `rust-cargo`), upx, `libdbus-devel`,
+`libsqlite3-devel`, `libxml2-devel`, `extra-cmake-modules`,
+`libgtk+2-devel`, `gstreamer1.0-devel`, `gst-plugins1.0-devel`,
+`libmpv-devel`, `qt6-base-devel`, `qt6-declarative-devel`,
+`libabseil-cpp-devel` and the KF6 development packages
+(`kf6-kconfig-devel`, `kf6-ktexteditor-devel`, `kf6-kparts-devel`,
+`kf6-kio-devel`); apt-get resolves the remaining transitive dependencies.
+The check script verifies the commands, `pkg-config` modules, Qt6/KF6/ECM
+CMake configs and unversioned `libdbus-1.so`/`libsqlite3.so` libraries.
+
+The local copies under `build/` (sysroot, CMake, Rust, RPM cache,
+`syslibs`) are still used by `env.sh` and `env-dbg.sh` until the build
+with system dependencies is verified; they can be removed afterwards.
+
 ### Local sysroot for development packages
 
 Qt6/KF6/GStreamer/libmpv/libxml2 development packages are downloaded
@@ -90,7 +119,9 @@ building and debugging DC is configured at the project level:
 - `../doublecmd/src/doublecmd.lpi`: `<Libraries Value="../../doublecmd.ai/build/syslibs"/>`
   was added to every `SearchPaths` block (the `build/syslibs` directory
   contains symlinks to `libdbus-1.so` and `libsqlite3.so`), so `-Fl` is
-  not needed in the IDE settings or wrappers.
+  not needed in the IDE settings or wrappers. After installing
+  `libdbus-devel` and `libsqlite3-devel` system-wide, this entry and the
+  wrappers are no longer needed and can be removed.
 - `Debug` and `Debug + HeapTrc` modes use `DebugInfoType=dsDwarf3`: the
   FPC 3.3.1 debug build with `-gw2` (`dsDwarf2Set`) fails to link with
   `undefined reference to DBG2_$SYSTEM_$$_IUNKNOWN`. Lazarus passes `-gw3`
