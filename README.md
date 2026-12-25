@@ -51,7 +51,7 @@ archives is set with `OUT_DIR` (default: the parent directory,
 the `plugins/plugins-<date>-<arch>.tar.gz` archive created by
 `plugins/build.sh` from the plugins directory into the parent directory.
 
-## Ready artifacts (2026-12-20)
+## Ready artifacts (2026-12-20; refreshed 2026-12-25 with the gvfs fix)
 
 Stored in the parent directory `../`:
 

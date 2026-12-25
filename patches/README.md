@@ -13,6 +13,12 @@ Active patches:
   fix double `Destroy` in `TFileSource` on FPC 3.3.1 trunk.
 - [`dc_plugins_diskdir_fpc331`](dc_plugins_diskdir_fpc331/) — plugins:
   `wcx/diskdir` compatibility with FPC 3.3.1 (`DateUtils`).
+- [`dc_plugins_gvfs_username`](dc_plugins_gvfs_username/) — plugins:
+  `wfx/gvfs` include the saved username in sftp URIs for key-based GVfs
+  authentication (SMB keeps using the `ask-password` callback).
+- [`dc_plugins_gvfs_mount_context`](dc_plugins_gvfs_mount_context/) —
+  plugins: `wfx/gvfs` run the mount loop on a private `GMainContext` so
+  background mounts do not block the GTK main loop.
 
 FPC and Lazarus are not patched: all fixes are made in Double Commander
 and plugins. `build.sh` applies these patches before building.

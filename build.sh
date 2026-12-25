@@ -31,6 +31,10 @@ apply_patch "$DC_SRC" \
   "$AI_DIR/patches/dc_filesource_refcount/PATCH.diff"
 apply_patch "$PLUGINS_SRC" \
   "$AI_DIR/patches/dc_plugins_diskdir_fpc331/PATCH.diff"
+apply_patch "$PLUGINS_SRC" \
+  "$AI_DIR/patches/dc_plugins_gvfs_username/PATCH.diff"
+apply_patch "$PLUGINS_SRC" \
+  "$AI_DIR/patches/dc_plugins_gvfs_mount_context/PATCH.diff"
 
 echo "=== Double Commander: components ==="
 (

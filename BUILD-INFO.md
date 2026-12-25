@@ -221,6 +221,42 @@ trigger a recursive `Destroy`. The patch changes
 binary: the `TTempFileSystemFileSource` create/destroy cycle passes
 without an access violation.
 
+### Plugins: GVfs username in sftp connection URIs
+
+`patches/dc_plugins_gvfs_username/PATCH.diff`
+
+With GVfs 1.58.5 the sftp backend uses the OpenSSH client. When it
+authenticates by SSH key it may connect without emitting `ask-password`,
+so the username saved in `gvfs.ini` (`Connection*UserName`) is never
+applied. The plugin passed `sftp://ascps-sql` instead of
+`sftp://root@ascps-sql`, GVfs tried the local user and failed with
+`Permission denied` (`G_IO_ERROR_PERMISSION_DENIED`, code 14). The patch
+adds the percent-escaped username to the URI in `NetworkConnect` when it
+is non-empty, not `anonymous`, and the URI has no userinfo yet; an
+explicit username in `Host` is preserved. Adding the username **only**
+for `sftp://` URIs is required: inserting it into an SMB URI
+(`smb://DOM-INFO%5Cconsole@nas-backup/ascps-win`) made GVfs skip the
+`ask-password` credentials path and fail with an SMB authentication
+error (`g_error_to_TVFSResult: code = 0`), while SMB with the original
+URI (`smb://nas-backup/ascps-win`) mounts and lists the share using the
+saved credentials from `ask-password`. The patch changes
+`wfx/gvfs/src/gvfs.c` in `../plugins`.
+
+### Plugins: GVfs mount on a private GMainContext
+
+`patches/dc_plugins_gvfs_mount_context/PATCH.diff`
+
+`vfs_handle_mount()` ran its nested `GMainLoop` on the default GLib main
+context from WFX worker threads. The GTK3 main thread waits in
+`g_main_context_iteration(NULL, TRUE)`, so the two loops conflicted and
+could deadlock while plugin callbacks synchronized with the main thread
+(password prompts, error message boxes); DC froze and logged
+`EAccessViolation`. The patch creates a private `GMainContext` per mount,
+pushes it as thread-default, runs the mount loop on it, then pops and
+unrefs it. Verified with the WFX harness that sftp and smb connections
+mount and list successfully; the patch changes the same
+`wfx/gvfs/src/gvfs.c` file.
+
 ### Historical FPC patches (removed, not applied)
 
 The `fpc-trunk-simpleipc-unix-serverid.patch` patch was removed: current

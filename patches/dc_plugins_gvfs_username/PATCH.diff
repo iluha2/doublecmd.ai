@@ -1,0 +1,73 @@
+diff --git a/wfx/gvfs/src/gvfs.c b/wfx/gvfs/src/gvfs.c
+--- a/wfx/gvfs/src/gvfs.c
++++ b/wfx/gvfs/src/gvfs.c
+@@ -1187,6 +1187,44 @@
+   g_key_file_free(KeyFile);
+ }
+ 
++static gchar * BuildConnectionUri (PConnection Connection)
++{
++  const gchar *Host = Connection->Host;
++  const gchar *scheme_end;
++  const gchar *authority;
++  const gchar *p;
++  gchar *user;
++  gchar *uri;
++
++  if (Host == NULL || Connection->UserName == NULL ||
++      Connection->UserName[0] == '\0' ||
++      strcmp (Connection->UserName, cAnonymous) == 0)
++    return g_strdup (Host);
++
++  /*  Only sftp requires the username in the URI (the OpenSSH backend
++      may authenticate by key without asking for it). Other backends,
++      such as smb, request credentials through ask-password and can
++      reject a username embedded in the URI.  */
++  if (g_ascii_strncasecmp (Host, "sftp://", 7) != 0)
++    return g_strdup (Host);
++
++  scheme_end = Host + 4;
++
++  authority = scheme_end + 3;
++  /*  Respect a username already present in the URI  */
++  for (p = authority; *p != '\0' && *p != '/' && *p != '?' && *p != '#'; p++)
++  {
++    if (*p == '@')
++      return g_strdup (Host);
++  }
++
++  user = g_uri_escape_string (Connection->UserName, NULL, FALSE);
++  uri = g_strdup_printf ("%.*s://%s@%s",
++                         (int) (scheme_end - Host), Host, user, authority);
++  g_free (user);
++  return uri;
++}
++
+ struct TVFSGlobs * NetworkConnect(gchar *ConnectionName)
+ {
+   struct TVFSGlobs *globs;
+@@ -1209,16 +1247,19 @@
+        globs->ftp_anonymous = FALSE;
+        globs->Connection = Connection;
+ 
+-       g_print("NetworkConnect: Host = %s\n", Connection->Host);
+-       gchar *Host = Connection->Host;
+-
+-       if (strcmp (Connection->UserName, cAnonymous) == 0) 
+-       {          
++       if (Connection->UserName != NULL &&
++           strcmp (Connection->UserName, cAnonymous) == 0)
++       {
+          globs->ftp_anonymous = TRUE;
+        }
+ 
++       /*  Newer GVfs backends (e.g. OpenSSH-based sftp) may authenticate
++           without asking for a username, so include it in the URI  */
++       gchar *Host = BuildConnectionUri (Connection);
++       g_print("NetworkConnect: Host = %s\n", Host);
+        g_print ("(II) NetworkConnect: opening URI '%s'\n", Host);
+        f = g_file_new_for_commandline_arg (Host);
++       g_free (Host);
+ 
+        while (1) {
+          error = NULL;

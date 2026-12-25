@@ -297,3 +297,62 @@ dad93f9c53a8d95108106c815bf7bda9c766e2c11f6b73a1cb44b3b196561436  doublecmd-1.3.
 bb9040c52432bedef1cb94c9b6ca2471ac5f0e6061f602e6560f39ecf5237757  doublecmd-plugins-master-005071c-x86_64-linux.tar.xz
 1e855c742f1615220451ee74442bd938f97431e85e94201969298a484095ad34  plugins-26.12.20-x86_64-linux.tar.gz
 ```
+
+## GVfs fixes (2026-12-25)
+
+### sftp username in URI
+
+Opening the saved `ascps-sql` gvfs connection failed with
+`Permission denied` (`g_error_to_TVFSResult: code = 14`). The connection
+uses `Host=sftp://ascps-sql`, `UserName=root`; `ssh root@ascps-sql`
+works by key, but GVfs 1.58.5's OpenSSH-based sftp backend connected as
+the local user because it does not call `ask-password` for username when
+key authentication succeeds. `gio mount sftp://root@ascps-sql` works.
+
+`patches/dc_plugins_gvfs_username/` adds the saved username to the URI
+(`wfx/gvfs/src/gvfs.c`, `NetworkConnect`). The insertion is restricted to
+`sftp://` URIs: an earlier all-scheme version broke SMB authentication
+(`smb://DOM-INFO%5Cconsole@nas-backup/ascps-win` skipped the credentials
+callback and failed with `g_error_to_TVFSResult: code = 0`). SMB must
+keep using `ask-password`; with the original URI
+`smb://nas-backup/ascps-win` the patched plugin supplies the saved
+username/password there and mounts the share.
+
+Verified with the WFX test harness using the real GVfs backend:
+
+- `ascps-sql`: logs `NetworkConnect: Host = sftp://root@ascps-sql` and
+  lists `/`; explicit username in `Host` is kept; a domain username is
+  percent-encoded (`sftp://DOM-INFO%5Cconsole@nonexistent.invalid`);
+- `ascps-backup`: logs `NetworkConnect: Host = smb://nas-backup/ascps-win`,
+  asks for credentials via `ask-password`, mounts successfully and lists
+  `#recycle` and `_backup_db`.
+
+### Private GMainContext for mount operations
+
+`patches/dc_plugins_gvfs_mount_context/` changes `vfs_handle_mount()` to
+create a private `GMainContext`, push it as thread-default, run the mount
+loop on it, then pop/unref it. Previously the nested `GMainLoop` used the
+default GLib context from a WFX worker thread; the GTK3 main thread
+blocked in `g_main_context_iteration(NULL, TRUE)` while worker threads
+blocked in `TThread.Synchronize`, causing the hang and subsequent
+`EAccessViolation`. The plugin was rebuilt with
+`make -C wfx/gvfs/src clean all` and verified with the harness on sftp
+and smb.
+
+The user reported VPN drops while testing SMB; further interactive GUI
+tests were stopped and all test processes/mounts were cleaned up. The
+SMB reconnect path in the full GUI still needs confirmation after
+restarting Double Commander with the rebuilt plugin.
+
+The fixed `gvfs.wfx` (sha256
+`f450a3913591d3ecae69afb3dc56ce13c95b6de7cb37af1dc1ae66dfe11c291f`)
+was installed into `../plugins/wfx/gvfs/`, `../plugins/release/wfx/gvfs/`,
+`../doublecmd/plugins/wfx/gvfs/`, `/opt/doublecmd/plugins/wfx/gvfs/` and
+`dist/`; the three archives in `../` and the plugins release archive were
+rebuilt. New checksums:
+
+```text
+082a9ec305c67e5056ae659494db6741531bb63cdcc52e6acf98ab926f210f91  doublecmd-1.3.0-gtk3.x86_64.tar.xz
+f7978e0ccbaa51cb0353b6214984f8a2593d6f4d9953d81e5fa68f3cc659a6f3  doublecmd-plugins-master-005071c-x86_64-linux.tar.xz
+e5a0e80fd853dea6a84033ffb4b7fab04f81a24b457d69b2e9a3da53ecea3202  plugins-26.12.20-x86_64-linux.tar.gz
+```
